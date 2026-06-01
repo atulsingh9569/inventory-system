@@ -1,0 +1,39 @@
+## render.yaml — Infrastructure-as-Code for Render.com
+## Commit this file to your repo root. Render auto-detects it.
+## Docs: https://render.com/docs/blueprint-spec
+
+services:
+  # ── FastAPI Backend ──────────────────────────────────────────────────────────
+  - type: web
+    name: inventory-backend
+    runtime: python
+    region: singapore          # closest to India; change to: oregon, ohio, frankfurt
+    plan: free                 # upgrade to "starter" ($7/mo) for always-on + more RAM
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+
+    envVars:
+      # Render injects DATABASE_URL automatically when you link the DB below.
+      # Add remaining vars manually in the Render dashboard → Environment tab.
+      - key: ENVIRONMENT
+        value: production
+      - key: SECRET_KEY
+        generateValue: true      # Render generates a secure random value once
+      - key: ALLOWED_ORIGINS
+        sync: false              # Set manually: https://your-app.vercel.app
+      - key: DATABASE_URL
+        fromDatabase:
+          name: inventory-db
+          property: connectionString
+
+    autoDeploy: true
+
+  # ── PostgreSQL Database ───────────────────────────────────────────────────────
+databases:
+  - name: inventory-db
+    region: singapore
+    plan: free                   # 1 GB storage; upgrade to "starter" ($7/mo) for more
+    databaseName: inventory_db
+    user: inventory_user

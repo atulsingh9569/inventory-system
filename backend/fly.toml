@@ -1,0 +1,41 @@
+## fly.toml — Fly.io deployment config for the FastAPI backend
+## Run `fly launch` in /backend to initialise, then `fly deploy` to ship.
+## Docs: https://fly.io/docs/reference/configuration/
+
+app = "inventory-backend"       # change to your unique app name
+primary_region = "sin"          # Singapore — closest to India
+                                # Other options: bom (Mumbai - if available), nrt (Tokyo)
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  ENVIRONMENT = "production"
+  PORT = "8000"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = true     # scale to zero when idle (free tier friendly)
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "connections"
+    hard_limit = 25
+    soft_limit = 20
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
+
+[checks]
+  [checks.health]
+    grace_period = "30s"
+    interval = "15s"
+    method = "GET"
+    path = "/health"
+    port = 8000
+    timeout = "5s"
+    type = "http"
